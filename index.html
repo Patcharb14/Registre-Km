@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Registre KM">
+  <meta name="theme-color" content="#1a1a1a">
+  <link rel="manifest" href="manifest.json">
+  <title>Registre KM — Talbon</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --rouge: #C41E2E;
+      --rouge-fonce: #9B1522;
+      --rouge-clair: #F9E5E7;
+      --noir: #1A1A1A;
+      --noir-clair: #2C2C2C;
+      --gris: #6B6B6B;
+      --gris-clair: #F2F2F2;
+      --gris-bordure: #E0E0E0;
+      --blanc: #FFFFFF;
+      --fond: #F5F5F5;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--fond);
+      color: var(--noir);
+      min-height: 100vh;
+      padding-top: var(--safe-top);
+    }
+
+    /* ── EN-TÊTE ── */
+    .header {
+      background: var(--noir);
+      color: var(--blanc);
+      padding: 0 16px 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-bande {
+      height: 3px;
+      background: var(--rouge);
+      margin: 0 -16px;
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0 14px;
+    }
+    .header-logo {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .header-logo-nom {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .header-logo-trait {
+      height: 2px;
+      background: var(--rouge);
+      width: 100%;
+    }
+    .header-logo-sub {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #999;
+      margin-top: 2px;
+    }
+    .header-btns { display: flex; gap: 6px; }
+    .btn-icon {
+      background: var(--noir-clair);
+      border: 1px solid #3a3a3a;
+      color: var(--blanc);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      letter-spacing: .3px;
+    }
+    .btn-icon:active { background: #3a3a3a; }
+
+    /* ── RÉSUMÉ ── */
+    .resume {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      padding: 12px 12px 6px;
+    }
+    .stat-box {
+      background: var(--blanc);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      border: 1px solid var(--gris-bordure);
+    }
+    .stat-box.rouge { border-top: 3px solid var(--rouge); }
+    .stat-box.gris { border-top: 3px solid var(--gris); }
+    .stat-box.noir { border-top: 3px solid var(--noir); }
+    .stat-label { font-size: 9px; color: var(--gris); font-weight: 700; text-transform: uppercase; letter-spacing: .8px; }
+    .stat-val { font-size: 17px; font-weight: 800; margin-top: 4px; color: var(--noir); }
+    .stat-val.rouge { color: var(--rouge); }
+
+    /* ── LISTE ── */
+    .liste-entete {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px 4px;
+    }
+    .liste-titre { font-size: 10px; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: .8px; }
+    .liste-compte { font-size: 10px; color: var(--gris); }
+    .liste { padding: 0 12px; padding-bottom: calc(88px + var(--safe-bottom)); }
+
+    .carte {
+      background: var(--blanc);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border: 1px solid var(--gris-bordure);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .1s;
+    }
+    .carte:active { transform: scale(.985); }
+    .carte-top {
+      display: flex;
+      border-left: 4px solid var(--rouge);
+    }
+    .carte-top.perso { border-left-color: var(--gris); }
+    .carte-contenu { padding: 10px 12px; flex: 1; }
+    .carte-row1 {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .carte-destination { font-size: 15px; font-weight: 700; flex: 1; color: var(--noir); }
+    .carte-km { font-size: 16px; font-weight: 800; color: var(--rouge); flex-shrink: 0; }
+    .carte-km.perso { color: var(--gris); }
+    .carte-row2 {
+      display: flex;
+      gap: 6px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.date { background: var(--gris-clair); color: var(--gris); }
+    .badge.projet { background: var(--rouge-clair); color: var(--rouge-fonce); }
+    .badge.perso-tag { background: #f0f0f0; color: var(--gris); }
+    .carte-desc {
+      font-size: 11px;
+      color: var(--gris);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vide {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--gris);
+    }
+    .vide-icon { font-size: 52px; margin-bottom: 16px; }
+    .vide-titre { font-size: 17px; font-weight: 700; color: var(--noir); margin-bottom: 6px; }
+    .vide p { font-size: 14px; line-height: 1.6; }
+
+    /* ── BOUTON FLOTTANT ── */
+    .fab {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      right: 16px;
+      left: 16px;
+      background: var(--rouge);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 15px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      z-index: 90;
+      letter-spacing: .3px;
+    }
+    .fab:active { background: var(--rouge-fonce); transform: scale(.98); }
+
+    /* ── MODALES ── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      z-index: 200;
+      align-items: flex-end;
+    }
+    .overlay.actif { display: flex; }
+    .modal {
+      background: var(--blanc);
+      width: 100%;
+      border-radius: 18px 18px 0 0;
+      padding-bottom: calc(16px + var(--safe-bottom));
+      max-height: 93vh;
+      overflow-y: auto;
+      animation: slideUp .22s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid var(--gris-bordure);
+      position: sticky;
+      top: 0;
+      background: var(--blanc);
+      z-index: 1;
+      border-radius: 18px 18px 0 0;
+    }
+    .modal-handle {
+      width: 36px; height: 4px;
+      background: var(--gris-bordure);
+      border-radius: 2px;
+      margin: 0 auto 14px;
+    }
+    .modal-titre { font-size: 16px; font-weight: 800; letter-spacing: .3px; }
+    .modal-fermer {
+      background: var(--gris-clair);
+      border: none;
+      border-radius: 50%;
+      width: 28px; height: 28px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gris);
+      font-weight: 700;
+    }
+    .modal-body { padding: 16px 20px; }
+
+    /* ── FORMULAIRE ── */
+    .sec-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--gris);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin: 16px 0 8px;
+    }
+    .sec-label:first-child { margin-top: 0; }
+    .champ-groupe {
+      background: var(--gris-clair);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--gris-bordure);
+    }
+    .champ {
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      gap: 10px;
+      border-bottom: 1px solid var(--gris-bordure);
+    }
+    .champ:last-child { border-bottom: none; }
+    .champ-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+    .champ label { font-size: 14px; color: var(--noir); min-width: 88px; flex-shrink: 0; font-weight: 500; }
+    .champ input, .champ textarea, .champ select {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      color: var(--noir);
+      font-family: inherit;
+      outline: none;
+      text-align: right;
+    }
+    .champ textarea { text-align: left; resize: none; min-height: 60px; }
+    .champ input[type="date"] { color-scheme: light; }
+    .champ-unite { font-size: 13px; color: var(--gris); flex-shrink: 0; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 14px;
+      background: var(--gris-clair);
+      border-radius: 10px;
+      border: 1px solid var(--gris-bordure);
+    }
+    .toggle-label { font-size: 14px; font-weight: 500; }
+    .toggle { position: relative; width: 44px; height: 26px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #ccc;
+      border-radius: 26px;
+      cursor: pointer;
+      transition: .2s;
+    }
+    .slider:before {
+      content: '';
+      position: absolute;
+      width: 20px; height: 20px;
+      left: 3px; top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: .2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    }
+    .toggle input:checked + .slider { background: var(--rouge); }
+    .toggle input:checked + .slider:before { transform: translateX(18px); }
+
+    .projets-recents { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag-projet {
+      background: var(--rouge-clair);
+      color: var(--rouge-fonce);
+      border: 1px solid #e8b0b5;
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .erreur {
+      background: #fee2e2;
+      color: #991B1B;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .btn-principal {
+      width: 100%;
+      background: var(--rouge);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 15px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 14px;
+      font-family: inherit;
+      letter-spacing: .3px;
+    }
+    .btn-principal:active { background: var(--rouge-fonce); }
+    .btn-principal.noir { background: var(--noir); }
+    .btn-principal.noir:active { background: var(--noir-clair); }
+    .btn-principal.gris { background: var(--gris-clair); color: var(--noir); border: 1px solid var(--gris-bordure); }
+
+    /* ── EXPORT ── */
+    .export-hero { text-align: center; padding: 20px 0 12px; }
+    .export-logo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      margin-bottom: 12px;
+    }
+    .export-logo-nom { font-size: 22px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
+    .export-logo-trait { height: 3px; background: var(--rouge); width: 100%; border-radius: 1px; }
+    .export-hero h2 { font-size: 18px; font-weight: 700; margin-top: 12px; }
+    .export-hero p { font-size: 13px; color: var(--gris); margin-top: 6px; line-height: 1.6; }
+    .resume-export {
+      background: var(--gris-clair);
+      border-radius: 10px;
+      padding: 14px;
+      margin: 14px 0;
+      border: 1px solid var(--gris-bordure);
+    }
+    .resume-export-ligne {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 14px;
+      border-bottom: 1px solid var(--gris-bordure);
+    }
+    .resume-export-ligne:last-child { border-bottom: none; }
+    .resume-export-ligne span:first-child { color: var(--gris); }
+    .resume-export-ligne span:last-child { font-weight: 700; }
+    .note-excel {
+      background: #ECFDF5;
+      border-left: 3px solid #10B981;
+      border-radius: 0 8px 8px 0;
+      padding: 11px 13px;
+      font-size: 13px;
+      color: #065F46;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    /* ── DÉTAIL ── */
+    .detail-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .detail-box {
+      background: var(--gris-clair);
+      border-radius: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--gris-bordure);
+    }
+    .detail-label { font-size: 10px; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+    .detail-val { font-size: 15px; font-weight: 600; }
+    .detail-val.rouge { font-size: 20px; font-weight: 800; color: var(--rouge); }
+    .detail-full { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+<!-- ══ EN-TÊTE ══ -->
+<div class="header">
+  <div class="header-bande"></div>
+  <div class="header-inner">
+    <div class="header-logo">
+      <div class="header-logo-nom">Talbon</div>
+      <div class="header-logo-trait"></div>
+      <div class="header-logo-sub">Registre KM 2026</div>
+    </div>
+    <div class="header-btns">
+      <button class="btn-icon" onclick="ouvrirParametres()">⚙️ Param.</button>
+      <button class="btn-icon" onclick="ouvrirExport()">📤 Export</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RÉSUMÉ ══ -->
+<div class="resume">
+  <div class="stat-box rouge">
+    <div class="stat-label">KM Affaires</div>
+    <div class="stat-val rouge" id="stat-affaires">0 km</div>
+  </div>
+  <div class="stat-box gris">
+    <div class="stat-label">KM Perso</div>
+    <div class="stat-val" id="stat-perso">0 km</div>
+  </div>
+  <div class="stat-box noir">
+    <div class="stat-label">Total 2026</div>
+    <div class="stat-val" id="stat-total">0 km</div>
+  </div>
+</div>
+
+<!-- ══ LISTE ══ -->
+<div class="liste-entete">
+  <div class="liste-titre">Déplacements</div>
+  <div class="liste-compte" id="liste-compte"></div>
+</div>
+<div class="liste" id="liste"></div>
+
+<!-- ══ BOUTON + ══ -->
+<button class="fab" onclick="ouvrirAjout()">＋&nbsp; Nouveau déplacement</button>
+
+<!-- ══════════════════════════════════
+     MODAL — AJOUT / MODIFICATION
+══════════════════════════════════ -->
+<div class="overlay" id="overlay-ajout" onclick="fermerSiOverlay(event,'overlay-ajout')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-titre" id="modal-ajout-titre">Nouveau déplacement</span>
+      <button class="modal-fermer" onclick="fermer('overlay-ajout')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="sec-label">Déplacement</div>
+      <div class="champ-groupe">
+        <div class="champ">
+          <span class="champ-icon">📅</span>
+          <label>Date</label>
+          <input type="date" id="f-date">
+        </div>
+        <div class="champ">
+          <span class="champ-icon">📍</span>
+          <label>Destination</label>
+          <input type="text" id="f-destination" placeholder="ex: Chantier Laval">
+        </div>
+        <div class="champ">
+          <span class="champ-icon">🚛</span>
+          <label>Kilomètres</label>
+          <input type="number" id="f-km" placeholder="0" min="0" step="1" inputmode="decimal">
+          <span class="champ-unite">km</span>
+        </div>
+      </div>
+
+      <div class="sec-label">Projet</div>
+      <div class="champ-groupe">
+        <div class="champ">
+          <span class="champ-icon">#</span>
+          <label># Projet</label>
+          <input type="text" id="f-projet" placeholder="ex: 26001">
+        </div>
+        <div class="champ" style="align-items:flex-start; padding-top:12px;">
+          <span class="champ-icon" style="padding-top:2px;">📝</span>
+          <label style="padding-top:2px;">Description</label>
+          <textarea id="f-description" placeholder="Description du déplacement..."></textarea>
+        </div>
+      </div>
+
+      <div id="projets-recents-zone" style="display:none;">
+        <div class="sec-label">Projets récents</div>
+        <div class="projets-recents" id="projets-recents"></div>
+      </div>
+
+      <div class="sec-label">Type</div>
+      <div class="toggle-row">
+        <span class="toggle-label">🏠 Déplacement personnel</span>
+        <label class="toggle">
+          <input type="checkbox" id="f-perso">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="erreur" id="f-erreur"></div>
+      <button class="btn-principal" id="btn-enregistrer" onclick="enregistrer()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     MODAL — DÉTAIL
+══════════════════════════════════ -->
+<div class="overlay" id="overlay-detail" onclick="fermerSiOverlay(event,'overlay-detail')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-titre">Détail</span>
+      <button class="modal-fermer" onclick="fermer('overlay-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     MODAL — PARAMÈTRES
+══════════════════════════════════ -->
+<div class="overlay" id="overlay-params" onclick="fermerSiOverlay(event,'overlay-params')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-titre">Paramètres</span>
+      <button class="modal-fermer" onclick="fermer('overlay-params')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="sec-label">Véhicule</div>
+      <div class="champ-groupe">
+        <div class="champ">
+          <span class="champ-icon">🚛</span>
+          <label>Nom</label>
+          <input type="text" id="p-vehicule" placeholder="ex: GMC Sierra #1XX">
+        </div>
+      </div>
+      <div class="sec-label">Odomètre 2026</div>
+      <div class="champ-groupe">
+        <div class="champ">
+          <span class="champ-icon">🔢</span>
+          <label>Début</label>
+          <input type="number" id="p-odo-debut" placeholder="0" inputmode="numeric">
+          <span class="champ-unite">km</span>
+        </div>
+        <div class="champ">
+          <span class="champ-icon">🔢</span>
+          <label>Fin de période</label>
+          <input type="number" id="p-odo-fin" placeholder="0" inputmode="numeric">
+          <span class="champ-unite">km</span>
+        </div>
+      </div>
+      <button class="btn-principal" onclick="sauvegarderParametres()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     MODAL — EXPORT
+══════════════════════════════════ -->
+<div class="overlay" id="overlay-export" onclick="fermerSiOverlay(event,'overlay-export')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-titre">Exporter le registre</span>
+      <button class="modal-fermer" onclick="fermer('overlay-export')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="export-hero">
+        <div class="export-logo">
+          <div class="export-logo-nom">Talbon</div>
+          <div class="export-logo-trait"></div>
+        </div>
+        <h2>Export Excel (CSV)</h2>
+        <p>Le fichier généré s'ouvre directement dans Excel et reproduit la structure de votre registre KM.</p>
+      </div>
+      <div class="note-excel">
+        ✅ <strong>Compatible Excel :</strong> les accents (é, è, à...) s'affichent correctement. Ouvrez le fichier .csv directement dans Excel — toutes vos données y seront.
+      </div>
+      <div class="resume-export" id="resume-export"></div>
+      <button class="btn-principal" onclick="exporterCSV()">📥 Télécharger le fichier CSV</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let deplacements = [];
+let meta = { vehicule: 'GMC Sierra', odoDebut: 0, odoFin: 0 };
+let editId = null;
+
+function charger() {
+  try {
+    const d = localStorage.getItem('talbon_km_deps');
+    if (d) deplacements = JSON.parse(d);
+    const m = localStorage.getItem('talbon_km_meta');
+    if (m) meta = { ...meta, ...JSON.parse(m) };
+  } catch(e) {}
+}
+
+function sauvegarder() {
+  localStorage.setItem('talbon_km_deps', JSON.stringify(deplacements));
+  localStorage.setItem('talbon_km_meta', JSON.stringify(meta));
+}
+
+function totalAffaires() { return deplacements.filter(d => !d.perso).reduce((s,d) => s+d.km, 0); }
+function totalPerso() { return deplacements.filter(d => d.perso).reduce((s,d) => s+d.km, 0); }
+function totalKm() { return meta.odoFin - meta.odoDebut; }
+
+function rendreTout() {
+  document.getElementById('stat-affaires').textContent = totalAffaires() + ' km';
+  document.getElementById('stat-perso').textContent = totalPerso() + ' km';
+  document.getElementById('stat-total').textContent = totalKm() + ' km';
+
+  const nb = deplacements.length;
+  document.getElementById('liste-compte').textContent = nb > 0 ? nb + ' entrée' + (nb > 1 ? 's' : '') : '';
+
+  const liste = document.getElementById('liste');
+  const tries = [...deplacements].sort((a,b) => b.date.localeCompare(a.date));
+
+  if (tries.length === 0) {
+    liste.innerHTML = `<div class="vide">
+      <div class="vide-icon">🚛</div>
+      <div class="vide-titre">Aucun déplacement</div>
+      <p>Appuyez sur <strong>Nouveau déplacement</strong><br>pour commencer à remplir votre registre.</p>
+    </div>`;
+    return;
+  }
+
+  liste.innerHTML = tries.map(d => {
+    const type = d.perso ? 'perso' : 'affaires';
+    const dateAff = d.date.split('-').reverse().join('-');
+    return `<div class="carte" onclick="ouvrirDetail('${d.id}')">
+      <div class="carte-top ${type}">
+        <div class="carte-contenu">
+          <div class="carte-row1">
+            <div class="carte-destination">${ech(d.destination)}</div>
+            <div class="carte-km ${type}">${d.km} km</div>
+          </div>
+          <div class="carte-row2">
+            <span class="badge date">${dateAff}</span>
+            ${d.projet ? `<span class="badge projet"># ${ech(d.projet)}</span>` : ''}
+            ${d.perso ? `<span class="badge perso-tag">Personnel</span>` : ''}
+          </div>
+          ${d.description ? `<div class="carte-desc">${ech(d.description)}</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function ech(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function ouvrirAjout() {
+  editId = null;
+  document.getElementById('modal-ajout-titre').textContent = 'Nouveau déplacement';
+  document.getElementById('btn-enregistrer').textContent = 'Enregistrer';
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('f-destination').value = '';
+  document.getElementById('f-km').value = '';
+  document.getElementById('f-projet').value = '';
+  document.getElementById('f-description').value = '';
+  document.getElementById('f-perso').checked = false;
+  document.getElementById('f-erreur').style.display = 'none';
+  rendreProjetRecents();
+  document.getElementById('overlay-ajout').classList.add('actif');
+  setTimeout(() => document.getElementById('f-destination').focus(), 300);
+}
+
+function ouvrirEdition(id) {
+  const dep = deplacements.find(d => d.id === id);
+  if (!dep) return;
+  editId = id;
+  document.getElementById('modal-ajout-titre').textContent = 'Modifier';
+  document.getElementById('btn-enregistrer').textContent = 'Mettre à jour';
+  document.getElementById('f-date').value = dep.date;
+  document.getElementById('f-destination').value = dep.destination;
+  document.getElementById('f-km').value = dep.km;
+  document.getElementById('f-projet').value = dep.projet || '';
+  document.getElementById('f-description').value = dep.description || '';
+  document.getElementById('f-perso').checked = dep.perso || false;
+  document.getElementById('f-erreur').style.display = 'none';
+  fermer('overlay-detail');
+  rendreProjetRecents();
+  document.getElementById('overlay-ajout').classList.add('actif');
+}
+
+function rendreProjetRecents() {
+  const projets = [...new Set(deplacements.map(d => d.projet).filter(Boolean))].sort();
+  const zone = document.getElementById('projets-recents-zone');
+  const cont = document.getElementById('projets-recents');
+  if (!projets.length) { zone.style.display = 'none'; return; }
+  zone.style.display = 'block';
+  cont.innerHTML = projets.map(p =>
+    `<button class="tag-projet" onclick="document.getElementById('f-projet').value='${ech(p)}'">${ech(p)}</button>`
+  ).join('');
+}
+
+function ouvrirDetail(id) {
+  const dep = deplacements.find(d => d.id === id);
+  if (!dep) return;
+  const dateAff = dep.date.split('-').reverse().join('-');
+  document.getElementById('detail-body').innerHTML = `
+    <div class="detail-grille">
+      <div class="detail-box">
+        <div class="detail-label">Date</div>
+        <div class="detail-val">${dateAff}</div>
+      </div>
+      <div class="detail-box">
+        <div class="detail-label">Kilomètres</div>
+        <div class="detail-val rouge">${dep.km} km</div>
+      </div>
+    </div>
+    <div class="detail-full">
+      <div class="detail-box">
+        <div class="detail-label">Destination</div>
+        <div class="detail-val" style="margin-top:4px;">${ech(dep.destination)}</div>
+      </div>
+    </div>
+    ${dep.projet ? `<div class="detail-full"><div class="detail-box"><div class="detail-label"># Projet</div><div class="detail-val" style="margin-top:4px;">${ech(dep.projet)}</div></div></div>` : ''}
+    ${dep.description ? `<div class="detail-full"><div class="detail-box"><div class="detail-label">Description</div><div class="detail-val" style="font-size:14px;font-weight:400;margin-top:4px;line-height:1.5;">${ech(dep.description)}</div></div></div>` : ''}
+    <div class="detail-full">
+      <div class="detail-box">
+        <div class="detail-label">Type</div>
+        <div class="detail-val" style="margin-top:4px;">${dep.perso ? '🏠 Personnel' : '💼 Affaires'}</div>
+      </div>
+    </div>
+    <button class="btn-principal noir" onclick="ouvrirEdition('${dep.id}')" style="margin-top:6px;">✏️ Modifier</button>
+    <button class="btn-principal gris" onclick="supprimer('${dep.id}')" style="margin-top:8px;">🗑️ Supprimer</button>
+  `;
+  document.getElementById('overlay-detail').classList.add('actif');
+}
+
+function ouvrirParametres() {
+  document.getElementById('p-vehicule').value = meta.vehicule;
+  document.getElementById('p-odo-debut').value = meta.odoDebut || '';
+  document.getElementById('p-odo-fin').value = meta.odoFin || '';
+  document.getElementById('overlay-params').classList.add('actif');
+}
+
+function ouvrirExport() {
+  const date = new Date().toLocaleDateString('fr-CA');
+  document.getElementById('resume-export').innerHTML = `
+    <div class="resume-export-ligne"><span>Véhicule</span><span>${ech(meta.vehicule)}</span></div>
+    <div class="resume-export-ligne"><span>Odo. début 2026</span><span>${meta.odoDebut} km</span></div>
+    <div class="resume-export-ligne"><span>Odo. fin de période</span><span>${meta.odoFin} km</span></div>
+    <div class="resume-export-ligne"><span>Total 2026</span><span>${totalKm()} km</span></div>
+    <div class="resume-export-ligne"><span>KM Affaires</span><span>${totalAffaires()} km</span></div>
+    <div class="resume-export-ligne"><span>KM Personnel</span><span>${totalPerso()} km</span></div>
+    <div class="resume-export-ligne"><span>Déplacements</span><span>${deplacements.length}</span></div>
+    <div class="resume-export-ligne"><span>Date d'export</span><span>${date}</span></div>
+  `;
+  document.getElementById('overlay-export').classList.add('actif');
+}
+
+function fermer(id) { document.getElementById(id).classList.remove('actif'); }
+function fermerSiOverlay(e, id) { if (e.target.id === id) fermer(id); }
+
+function enregistrer() {
+  const date = document.getElementById('f-date').value;
+  const destination = document.getElementById('f-destination').value.trim();
+  const km = parseFloat(document.getElementById('f-km').value.replace(',','.'));
+  const projet = document.getElementById('f-projet').value.trim();
+  const description = document.getElementById('f-description').value.trim();
+  const perso = document.getElementById('f-perso').checked;
+  const errEl = document.getElementById('f-erreur');
+
+  if (!destination) { errEl.textContent = 'La destination est obligatoire.'; errEl.style.display='block'; return; }
+  if (!km || km <= 0) { errEl.textContent = 'Veuillez entrer un nombre de kilomètres valide.'; errEl.style.display='block'; return; }
+  errEl.style.display = 'none';
+
+  if (editId) {
+    const idx = deplacements.findIndex(d => d.id === editId);
+    if (idx >= 0) deplacements[idx] = { ...deplacements[idx], date, destination, km, projet, description, perso };
+  } else {
+    deplacements.push({ id: Date.now().toString(), date, destination, km, projet, description, perso });
+  }
+  sauvegarder(); rendreTout(); fermer('overlay-ajout');
+}
+
+function supprimer(id) {
+  if (!confirm('Supprimer ce déplacement ?')) return;
+  deplacements = deplacements.filter(d => d.id !== id);
+  sauvegarder(); rendreTout(); fermer('overlay-detail');
+}
+
+function sauvegarderParametres() {
+  meta.vehicule = document.getElementById('p-vehicule').value.trim() || 'GMC Sierra';
+  meta.odoDebut = parseFloat(document.getElementById('p-odo-debut').value) || 0;
+  meta.odoFin = parseFloat(document.getElementById('p-odo-fin').value) || 0;
+  sauvegarder(); rendreTout(); fermer('overlay-params');
+}
+
+function exporterCSV() {
+  const fmt = d => d.split('-').reverse().join('-');
+  const esc = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
+  const lignes = [
+    ['Construction Talbon Inc. — Registre KM 2026','','','','',''],
+    ['Véhicule', meta.vehicule,'','','',''],
+    ['Odo. Début 2026', meta.odoDebut+' km','','','',''],
+    ['Odo. Fin 2026', meta.odoFin+' km','','','',''],
+    ['Total 2026', totalKm()+' km','','','',''],
+    ['KM Affaires', totalAffaires()+' km','','','',''],
+    ['KM Personnel', totalPerso()+' km','','','',''],
+    [],
+    ['Date','Destination','KM','# Projet','Description','Type'],
+    ...[...deplacements].sort((a,b)=>a.date.localeCompare(b.date))
+      .map(d=>[fmt(d.date), d.destination, d.km, d.projet||'', d.description||'', d.perso?'Personnel':'Affaires'])
+  ];
+  const csv = lignes.map(l => l.map(esc).join(',')).join('\r\n');
+  const blob = new Blob(['﻿'+csv], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `RegistreKM_Talbon_2026_${new Date().toISOString().split('T')[0]}.csv`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+charger();
+rendreTout();
+</script>
+</body>
+</html>
